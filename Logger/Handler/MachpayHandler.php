@@ -3,7 +3,7 @@
 namespace Improntus\MachPay\Logger\Handler;
 
 use Magento\Framework\Logger\Handler\Base;
-use Monolog\Logger as MonologLogger;
+use Monolog\Level;
 
 /**
  * Class MachpayHandler - Handler Class
@@ -14,7 +14,7 @@ class MachpayHandler extends Base
     /**
      * @var int
      */
-    protected $loggerType = MonologLogger::DEBUG;
+    protected $loggerType = Level::Debug;
 
     /**
      * @var string

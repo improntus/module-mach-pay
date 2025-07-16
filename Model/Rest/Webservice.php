@@ -53,9 +53,9 @@ class Webservice
      */
     public function doRequest(
         string $endpoint,
-        array $data = null,
-        string $method = null,
-        array $options = null
+        ?array $data = null,
+        ?string $method = null,
+        ?array $options = null
     ) {
         if (null === $method) {
             $method = "POST";

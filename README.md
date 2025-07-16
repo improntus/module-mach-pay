@@ -27,7 +27,7 @@ Improntus MachPay is a payment module for Magento2 that integrates the MachPay p
 ## Requirements
 
 - Magento 2.x (tested with 2.4)
-- PHP 7.4 or above
+- PHP 8.1 or above
 
 ## Configuration
 

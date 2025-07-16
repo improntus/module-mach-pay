@@ -54,7 +54,7 @@ class Callback implements CallbackInterface
      * @throws Exception
      * @throws LocalizedException
      */
-    public function updateStatus(string $eventName, string $eventResourceId, string $eventUpstreamId = null)
+    public function updateStatus(string $eventName, string $eventResourceId, ?string $eventUpstreamId = null)
     {
         if ($eventName && $eventResourceId) {
             $this->helper->log("eventName: " . $eventName);

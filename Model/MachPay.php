@@ -381,7 +381,7 @@ class MachPay
      * @param string|null $transactionId
      * @return bool
      */
-    public function cancel(Order $order, Phrase $message, string $transactionId = null)
+    public function cancel(Order $order, Phrase $message, ?string $transactionId = null)
     {
         try {
             if ($order->canCancel()) {

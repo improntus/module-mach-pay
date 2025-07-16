@@ -98,7 +98,7 @@ class Data extends \Magento\Framework\App\Helper\AbstractHelper
      * @param null|int $storeId
      * @return mixed|string
      */
-    public function getConfigData(string $value, int $storeId = null)
+    public function getConfigData(string $value, ?int $storeId = null)
     {
         $path = $this::CONFIG_ROOT . $value;
         return $this->scopeConfig->getValue(
@@ -184,7 +184,7 @@ class Data extends \Magento\Framework\App\Helper\AbstractHelper
      * @param int|null $storeId
      * @return bool
      */
-    public function isDebugEnabled(int $storeId = null)
+    public function isDebugEnabled(?int $storeId = null)
     {
         return (bool)$this->getConfigData($this::DEBUG, $storeId);
     }
@@ -271,7 +271,7 @@ class Data extends \Magento\Framework\App\Helper\AbstractHelper
      * @return string
      * @throws \Magento\Framework\Exception\NoSuchEntityException
      */
-    public function getCallBackUrl(string $token = null)
+    public function getCallBackUrl(?string $token = null)
     {
         if ($token) {
             return $this->_getUrl('machpay/order/response', ['token' => $token]);
