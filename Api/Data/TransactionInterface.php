@@ -4,6 +4,9 @@ namespace Improntus\MachPay\Api\Data;
 
 /**
  * Class TransactionInterface - get and set transaction fields
+ *
+ * @author Improntus <http://www.improntus.com> - Adobe Gold Partner - Elevating digital experience
+ * @copyright Copyright (c) 2025 Improntus
  * @package Improntus\MachPay\Api\Data
  */
 interface TransactionInterface

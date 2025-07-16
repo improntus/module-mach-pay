@@ -2,7 +2,6 @@
 
 namespace Improntus\MachPay\Controller\Adminhtml\Order;
 
-use Improntus\MachPay\Logger\Logger;
 use Improntus\MachPay\Model\Config\Data;
 use Improntus\MachPay\Model\MachPay;
 use Magento\Backend\App\Action;
@@ -14,6 +13,10 @@ use Magento\Framework\Exception\NotFoundException;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use Magento\Sales\Model\Order;
 
+/**
+ * @author Improntus <http://www.improntus.com> - Adobe Gold Partner - Elevating digital experience
+ * @copyright Copyright (c) 2025 Improntus
+ */
 class Refund extends Action implements HttpGetActionInterface
 {
     /**

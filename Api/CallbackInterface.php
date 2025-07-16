@@ -4,6 +4,9 @@ namespace Improntus\MachPay\Api;
 
 /**
  * Interface CallbackInterface - Webhook interface
+ *
+ * @author Improntus <http://www.improntus.com> - Adobe Gold Partner - Elevating digital experience
+ * @copyright Copyright (c) 2025 Improntus
  * @package Improntus\MachPay\Api
  */
 interface CallbackInterface

@@ -9,8 +9,8 @@ use Magento\Framework\UrlInterface;
 use Magento\Sales\Block\Adminhtml\Order\View as OrderView;
 
 /**
- * Class View - Add button create refund in machpay
- * @package Improntus\MachPay\Plugin\Sales\Block\Adminhtml\Order
+ * @author Improntus <http://www.improntus.com> - Adobe Gold Partner - Elevating digital experience
+ * @copyright Copyright (c) 2025 Improntus
  */
 class View
 {

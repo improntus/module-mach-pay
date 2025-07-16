@@ -9,7 +9,10 @@ use Improntus\MachPay\Model\Config\Data as MachPayHelper;
 
 /**
  * Class CurrencyValidator - Validate currency of website
+ *
  * @package Improntus\MachPay\Gateway\Validator
+ * @author Improntus <http://www.improntus.com> - Adobe Gold Partner - Elevating digital experience
+ * @copyright Copyright (c) 2025 Improntus
  */
 class CurrencyValidator extends \Magento\Payment\Gateway\Validator\AbstractValidator
 {

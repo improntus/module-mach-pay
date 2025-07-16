@@ -6,6 +6,9 @@ use Magento\Framework\View\Helper\SecureHtmlRenderer;
 
 /**
  * Fieldset renderer for MachPay solution
+ *
+ * @author Improntus <http://www.improntus.com> - Adobe Gold Partner - Elevating digital experience
+ * @copyright Copyright (c) 2025 Improntus
  */
 class Payment extends \Magento\Config\Block\System\Config\Form\Fieldset
 {

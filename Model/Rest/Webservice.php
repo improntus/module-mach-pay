@@ -7,8 +7,8 @@ use Improntus\MachPay\Model\Config\Data;
 use Magento\Framework\HTTP\Header;
 
 /**
- * Class Webservice - Create request in webservice
- * @package Improntus\MachPay\Model\Rest
+ * @author Improntus <http://www.improntus.com> - Adobe Gold Partner - Elevating digital experience
+ * @copyright Copyright (c) 2025 Improntus
  */
 class Webservice
 {

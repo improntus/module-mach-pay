@@ -13,8 +13,8 @@ use Magento\Framework\Filesystem\Driver\File;
 use Magento\Store\Model\StoreManagerInterface;
 
 /**
- * Class Data - Helper class for configurations
- * @package Improntus\MachPay\Model\Config
+ * @author Improntus <http://www.improntus.com> - Adobe Gold Partner - Elevating digital experience
+ * @copyright Copyright (c) 2025 Improntus
  */
 class Data extends \Magento\Framework\App\Helper\AbstractHelper
 {

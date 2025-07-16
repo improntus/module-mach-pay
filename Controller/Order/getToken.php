@@ -10,6 +10,10 @@ use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Exception\NotFoundException;
 use Magento\Checkout\Model\Session;
 
+/**
+ * @author Improntus <http://www.improntus.com> - Adobe Gold Partner - Elevating digital experience
+ * @copyright Copyright (c) 2025 Improntus
+ */
 class getToken implements ActionInterface
 {
 
@@ -22,7 +26,7 @@ class getToken implements ActionInterface
      * @var ResultFactory
      */
     private $resultFactory;
-    
+
     private $session;
 
     /**

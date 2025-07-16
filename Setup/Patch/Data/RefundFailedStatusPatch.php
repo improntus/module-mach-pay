@@ -6,7 +6,8 @@ use Magento\Framework\Setup\ModuleDataSetupInterface;
 use Magento\Framework\Setup\Patch\DataPatchInterface;
 
 /**
- * Patch is mechanism, that allows to do atomic upgrade data changes.
+ * @author Improntus <http://www.improntus.com> - Adobe Gold Partner - Elevating digital experience
+ * @copyright Copyright (c) 2025 Improntus
  */
 class RefundFailedStatusPatch implements DataPatchInterface
 {

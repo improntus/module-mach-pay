@@ -1,10 +1,11 @@
 <?php
-/**
- * Copyright © Improntus All rights reserved.
- * See COPYING.txt for license details.
- */
+
 namespace Improntus\MachPay\Model\Config\Backend;
 
+/**
+ * @author Improntus <http://www.improntus.com> - Adobe Gold Partner - Elevating digital experience
+ * @copyright Copyright (c) 2025 Improntus
+ */
 class Image extends \Magento\Config\Model\Config\Backend\Image
 {
     /**

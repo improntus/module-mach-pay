@@ -4,6 +4,10 @@ namespace Improntus\MachPay\Block\Order;
 
 use Magento\Framework\View\Element\Template;
 
+/**
+ * @author Improntus <http://www.improntus.com> - Adobe Gold Partner - Elevating digital experience
+ * @copyright Copyright (c) 2025 Improntus
+ */
 class Pay extends Template
 {
     /**

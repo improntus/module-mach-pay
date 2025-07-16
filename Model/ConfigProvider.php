@@ -8,8 +8,8 @@ use Magento\Framework\View\Asset\Repository as AssetRepository;
 use Magento\Store\Model\StoreManagerInterface;
 
 /**
- * Class ConfigProvider - Brief description of class objective
- * @package Improntus\MachPay\Model
+ * @author Improntus <http://www.improntus.com> - Adobe Gold Partner - Elevating digital experience
+ * @copyright Copyright (c) 2025 Improntus
  */
 class ConfigProvider implements \Magento\Checkout\Model\ConfigProviderInterface
 {

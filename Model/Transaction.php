@@ -6,8 +6,8 @@ use Improntus\MachPay\Api\Data\TransactionInterface;
 use Magento\Framework\Model\AbstractModel;
 
 /**
- * Class Transaction - Transaction Model
- * @package Improntus\MachPay\Model
+ * @author Improntus <http://www.improntus.com> - Adobe Gold Partner - Elevating digital experience
+ * @copyright Copyright (c) 2025 Improntus
  */
 class Transaction extends AbstractModel implements TransactionInterface
 {

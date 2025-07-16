@@ -10,8 +10,8 @@ use Magento\Framework\Webapi\Exception;
 use Magento\Sales\Model\Order;
 
 /**
- * Class Callback - Weebhook model of MachPay
- * @package Improntus\MachPay\Model\Api
+ * @author Improntus <http://www.improntus.com> - Adobe Gold Partner - Elevating digital experience
+ * @copyright Copyright (c) 2025 Improntus
  */
 class Callback implements CallbackInterface
 {

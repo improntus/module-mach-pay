@@ -10,8 +10,8 @@ use Magento\Framework\View\Element\Template;
 use Magento\Store\Model\StoreManagerInterface;
 
 /**
- * Class Pay - Redirect to custom page with QR
- * @package Improntus\MachPay\Controller\Order
+ * @author Improntus <http://www.improntus.com> - Adobe Gold Partner - Elevating digital experience
+ * @copyright Copyright (c) 2025 Improntus
  */
 class Pay implements \Magento\Framework\App\ActionInterface
 {

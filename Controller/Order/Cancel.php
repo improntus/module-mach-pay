@@ -10,7 +10,10 @@ use Magento\Checkout\Model\Session;
 use Psr\Log\LoggerInterface;
 use Magento\Framework\UrlInterface;
 
-
+/**
+ * @author Improntus <http://www.improntus.com> - Adobe Gold Partner - Elevating digital experience
+ * @copyright Copyright (c) 2025 Improntus
+ */
 class Cancel implements ActionInterface
 {
 
