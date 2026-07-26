@@ -1,9 +1,14 @@
 <?php
+/**
+ * @author Improntus Dev Team
+ * @copyright Copyright (c) 2026 Improntus (https://www.improntus.com/)
+ */
 
 namespace Improntus\MachPay\Controller\Order;
 
 use Improntus\MachPay\Model\Config\Data;
 use Improntus\MachPay\Model\MachPay;
+use Magento\Checkout\Model\Session;
 use Magento\Framework\App\ActionInterface;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Controller\ResultFactory;
@@ -37,21 +42,29 @@ class Validation implements ActionInterface
     private $resultFactory;
 
     /**
+     * @var Session
+     */
+    private $session;
+
+    /**
      * @param MachPay $machPay
      * @param ResultFactory $resultFactory
      * @param Data $helper
      * @param RequestInterface $request
+     * @param Session $session
      */
     public function __construct(
         MachPay $machPay,
         ResultFactory $resultFactory,
         Data $helper,
-        RequestInterface $request
+        RequestInterface $request,
+        Session $session
     ) {
         $this->request = $request;
         $this->helper = $helper;
         $this->machPay = $machPay;
         $this->resultFactory = $resultFactory;
+        $this->session = $session;
     }
 
     /**
@@ -64,8 +77,21 @@ class Validation implements ActionInterface
     public function execute()
     {
         $params = $this->request->getParams();
-        $token = isset($params['token']) ? $params['token'] : '';
+        $token = isset($params['token']) ? (string)$params['token'] : '';
         $resultJson = $this->resultFactory->create(ResultFactory::TYPE_JSON);
+
+        /**
+         * IDOR - bind the polled token to the caller's checkout-session order. Without this,
+         * any (enumerable) transaction token could be used to probe or advance someone else's
+         * order state. Fail closed on mismatch by returning the neutral pending payload.
+         */
+        $order = $this->session->getLastRealOrder();
+        $expected = ($order && $order->getId()) ? (string)$this->machPay->getMachPayToken($order->getId()) : '';
+        if ($token === '' || $expected === '' || !hash_equals($expected, $token)) {
+            $resultJson->setData(['status' => MachPay::PENDING, 'success' => false]);
+            return $resultJson;
+        }
+
         $resultJson->setData($this->machPay->getMachPayOrder($token));
         return $resultJson;
     }

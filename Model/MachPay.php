@@ -1,4 +1,8 @@
 <?php
+/**
+ * @author Improntus Dev Team
+ * @copyright Copyright (c) 2026 Improntus (https://www.improntus.com/)
+ */
 
 namespace Improntus\MachPay\Model;
 
@@ -37,6 +41,18 @@ class MachPay
     public const CONFIRMED = "CONFIRMED";
     public const FAILED = "FAILED";
     public const CANCELED = "CANCELED";
+
+    /**
+     * Local transaction status set by createRefundMachPay() once a refund has been
+     * initiated against MACH. Used to authenticate the refund-completed webhook.
+     */
+    private const REFUND_PENDING_STATE = 'pending';
+
+    /**
+     * ISO code of the only currency MACH settles in (Chilean peso, no decimal places).
+     */
+    private const SETTLEMENT_CURRENCY = 'CLP';
+
     /**
      * @var OrderSender
      */
@@ -215,11 +231,20 @@ class MachPay
      *
      * @param Order $order
      * @param string $transactionId
+     * @param array|null $machResponse Authenticated MACH payment payload, when the caller already has it
      * @return bool
      */
-    public function invoice(Order $order, string $transactionId)
+    public function invoice(Order $order, string $transactionId, ?array $machResponse = null)
     {
         if (!$order->canInvoice() || $order->hasInvoices()) {
+            return false;
+        }
+        /**
+         * A1 - Reconcile the amount and currency reported by MACH against the order total
+         * before capturing. On any mismatch the order is flagged for manual review and is
+         * NOT invoiced (fail closed).
+         */
+        if (!$this->isAmountReconciled($order, $transactionId, $machResponse)) {
             return false;
         }
         $connection = $this->resourceConnection->getConnection();
@@ -503,7 +528,7 @@ class MachPay
                     $response = true;
                     break;
                 case self::CONFIRMED:
-                    if ($this->invoice($order, $token)) {
+                    if ($this->invoice($order, $token, $request)) {
                         $response = true;
                         $this->helper->log(__('Confirmed Status in Mach Pay'));
                     } else {
@@ -728,7 +753,7 @@ class MachPay
                         if(!$this->helper->isAutoConfirmOrders()){
                             $confirmResult = $this->confirmOrderMachPay($order);
                             if($confirmResult['success'] === true){
-                                if ($this->invoice($order, $token)) {
+                                if ($this->invoice($order, $token, $request)) {
                                     $this->helper->log(__('Confirmed Status in Mach Pay'));
                                 } else {
                                     $response = new Exception(__('Order could not be invoiced.'));
@@ -737,7 +762,7 @@ class MachPay
                         }
                         break;
                     case self::CONFIRMED:
-                        if ($this->invoice($order, $token)) {
+                        if ($this->invoice($order, $token, $request)) {
                             $response = ['status' => $request['status'], 'success' => true];
                             $this->helper->log(__('Confirmed Status in Mach Pay'));
                         } else {
@@ -791,5 +816,114 @@ class MachPay
             $this->helper->log($message);
             return false;
         }
+    }
+
+    /**
+     * Reconcile the amount and currency reported by MACH against the order total (A1).
+     *
+     * MACH settles only in CLP, which has no decimal places, so the payment amount created
+     * for the order equals round(grand_total). The captured amount must therefore match the
+     * order total to the peso. A non-CLP order, a missing/invalid amount, or any drift is
+     * treated as a mismatch (fail closed): the order is flagged for manual review and is not
+     * invoiced.
+     *
+     * @param Order $order
+     * @param string $transactionId
+     * @param array|null $machResponse Authenticated MACH payload if the caller already has it
+     * @return bool
+     */
+    private function isAmountReconciled(Order $order, string $transactionId, ?array $machResponse = null): bool
+    {
+        $currency = strtoupper((string)$order->getOrderCurrencyCode());
+        if ($currency !== self::SETTLEMENT_CURRENCY) {
+            $this->flagAmountMismatch($order, $currency, null);
+            return false;
+        }
+
+        // Fall back to an authenticated re-query when the caller did not supply the payload.
+        if (!is_array($machResponse) || !isset($machResponse['amount']) || !is_numeric($machResponse['amount'])) {
+            $machResponse = $this->ws->doRequest($this->helper::MERCHANT_PAYMENTS . $transactionId, null, "GET");
+        }
+
+        $reported = (is_array($machResponse) && isset($machResponse['amount']) && is_numeric($machResponse['amount']))
+            ? (int)$machResponse['amount']
+            : null;
+        $expected = (int)round((float)$order->getGrandTotal());
+
+        if ($reported === null || $reported !== $expected) {
+            $this->flagAmountMismatch($order, $currency, $reported);
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Hold an order for manual review because the MACH amount/currency did not reconcile.
+     *
+     * @param Order $order
+     * @param string $currency
+     * @param int|null $reported
+     * @return void
+     */
+    private function flagAmountMismatch(Order $order, string $currency, ?int $reported): void
+    {
+        $this->helper->log(sprintf(
+            'A1 amount/currency mismatch for order %s: expected %s %s, MACH reported %s. '
+            . 'Held for manual review, NOT invoiced.',
+            (string)$order->getIncrementId(),
+            (int)round((float)$order->getGrandTotal()),
+            self::SETTLEMENT_CURRENCY,
+            $reported === null ? 'null (' . $currency . ')' : (string)$reported
+        ));
+        try {
+            if ($order->getStatus() !== Order::STATE_PAYMENT_REVIEW) {
+                $order->setStatus(Order::STATE_PAYMENT_REVIEW);
+                $order->addCommentToStatusHistory(
+                    __('MachPay payment held for manual review: the captured amount/currency does not match the order total.'),
+                    Order::STATE_PAYMENT_REVIEW
+                );
+                $this->orderRepository->save($order);
+            }
+        } catch (\Exception $e) {
+            $this->helper->log($e->getMessage());
+        }
+    }
+
+    /**
+     * Authenticated handling of the MACH "refund-completed" webhook (C1).
+     *
+     * A refund is always initiated locally first (createRefundMachPay stores the MACH refund
+     * id as the transaction id and marks the transaction 'pending'). A forged webhook cannot
+     * fabricate that local record, so the credit memo is only created when the resource id
+     * matches a locally-initiated pending refund. The credit memo itself is further guarded by
+     * canCreditmemo()/hasCreditmemos() inside refund(). Fail closed on anything else.
+     *
+     * @param Order $order
+     * @param string $refundId
+     * @return bool
+     * @throws LocalizedException
+     */
+    public function refundByCallback(Order $order, string $refundId): bool
+    {
+        try {
+            $transaction = $this->transactionRepository->get($refundId);
+        } catch (\Exception $e) {
+            $this->helper->log($e->getMessage());
+            return false;
+        }
+
+        if ($transaction->getMachPayTransactionId() !== $refundId
+            || strtolower((string)$transaction->getStatus()) !== self::REFUND_PENDING_STATE
+        ) {
+            $this->helper->log(sprintf(
+                'Refund webhook rejected for order %s: no locally-initiated pending refund matches id %s.',
+                (string)$order->getIncrementId(),
+                $refundId
+            ));
+            return false;
+        }
+
+        return $this->refund($order, $refundId);
     }
 }

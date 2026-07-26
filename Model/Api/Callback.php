@@ -1,4 +1,8 @@
 <?php
+/**
+ * @author Improntus Dev Team
+ * @copyright Copyright (c) 2026 Improntus (https://www.improntus.com/)
+ */
 
 namespace Improntus\MachPay\Model\Api;
 
@@ -56,51 +60,54 @@ class Callback implements CallbackInterface
      */
     public function updateStatus(string $eventName, string $eventResourceId, ?string $eventUpstreamId = null)
     {
-        if ($eventName && $eventResourceId) {
-            $this->helper->log("eventName: " . $eventName);
-            $this->helper->log("eventResourceId: " . $eventResourceId);
-            if($eventUpstreamId){
-                $this->helper->log("eventUpstreamId: " . $eventUpstreamId);
-            }
-            if ($transaction = $this->machPay->checkIfExists($eventResourceId)) {
-                /** @var Order $order */
-                $order = $this->machPay->getOrderByTransactionId($eventResourceId);
-                $transactionId = $transaction->getMachPayTransactionId();
-                $this->helper->log("transaction: " . $transactionId);
-
-                switch ($eventName) {
-                    case self::COMPLETED:
-                        $this->machPay->processOrder($order, $transactionId);
-                        return true;
-                    case self::EXPIRED:
-                    case self::FAILED:
-                    case self::REVERT:
-                        $this->machPay->cancel($order, __('Order canceled by MachPay.'), $transactionId);
-                        return true;
-                    case self::REFUND:
-                        if ($this->machPay->refund($order, $transactionId)) {
-                            return true;
-                        } else {
-                            $response = new Exception(__('Order could not be refunded.'));
-                        }
-                        break;
-                    default:
-                        $message = "Failed AUTH Webhook Request: \n";
-                        $message .= $eventName . " " . $eventResourceId;
-                        if($eventUpstreamId){
-                            $message .= " " . $eventUpstreamId;
-                        }
-                        $message .= "<== End webhook request ==> \n";
-                        $this->helper->log($message);
-
-                        $response = new Exception(__('Authentication failed'));
-                }
-            } else {
-                $response = new Exception(__('There was no transaction with requested Id.'));
-            }
-        } else {
-            $response = new Exception(__('Invalid request data.'));
+        if (!$eventName || !$eventResourceId) {
+            throw new Exception(__('Invalid request data.'));
         }
-        throw $response;
+
+        $this->helper->log("eventName: " . $eventName);
+        $this->helper->log("eventResourceId: " . $eventResourceId);
+        if ($eventUpstreamId) {
+            $this->helper->log("eventUpstreamId: " . $eventUpstreamId);
+        }
+
+        /**
+         * The webhook is anonymous and its body is attacker-controllable, so the event name is
+         * only used to LOCATE the order (a local read, no state change). The resource id is
+         * mapped to a known transaction/order first; unknown ids are rejected before any
+         * outbound call so the endpoint cannot be abused as a probe.
+         */
+        $transaction = $this->machPay->checkIfExists($eventResourceId);
+        if (!$transaction) {
+            throw new Exception(__('There was no transaction with requested Id.'));
+        }
+        /** @var Order|false $order */
+        $order = $this->machPay->getOrderByTransactionId($eventResourceId);
+        if (!$order) {
+            throw new Exception(__('There was no transaction with requested Id.'));
+        }
+        $this->helper->log("transaction: " . $transaction->getMachPayTransactionId());
+
+        /**
+         * C1 - Never trust the event name to decide the outcome. Authenticate the event by
+         * re-querying MACH (GET payments/{id}) with the bearer token and act ONLY on the
+         * status MACH itself reports. A forged "failed"/"completed" therefore cannot cancel
+         * or process an order: the authenticated re-query overrides the body. Fail closed.
+         */
+        if ($eventName === self::REFUND) {
+            // Refunds are money-moving and are always initiated locally first; honor the
+            // completion only for a locally-initiated pending refund (fail closed otherwise).
+            if ($this->machPay->refundByCallback($order, $eventResourceId)) {
+                return true;
+            }
+            throw new Exception(__('Order could not be refunded.'));
+        }
+
+        // Payment lifecycle events: drive order state from the authenticated re-query.
+        $result = $this->machPay->getMachPayOrder($eventResourceId);
+        if (!is_array($result)) {
+            throw new Exception(__('Authentication failed'));
+        }
+
+        return true;
     }
 }

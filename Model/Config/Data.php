@@ -1,4 +1,8 @@
 <?php
+/**
+ * @author Improntus Dev Team
+ * @copyright Copyright (c) 2026 Improntus (https://www.improntus.com/)
+ */
 
 namespace Improntus\MachPay\Model\Config;
 
@@ -6,7 +10,6 @@ use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\App\Helper\Context;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Exception\NoSuchEntityException;
-use Magento\Framework\Encryption\EncryptorInterface;
 use Improntus\MachPay\Logger\Logger;
 use Magento\Framework\Filesystem;
 use Magento\Framework\Filesystem\Driver\File;
@@ -41,11 +44,6 @@ class Data extends \Magento\Framework\App\Helper\AbstractHelper
     public const MACHPAY_QR_FOLDER = 'machpay/qr/';
 
     /**
-     * @var EncryptorInterface
-     */
-    private $encryptor;
-
-    /**
      * @var Logger
      */
     private $logger;
@@ -69,7 +67,6 @@ class Data extends \Magento\Framework\App\Helper\AbstractHelper
      * Helper Constructor
      *
      * @param Context $context
-     * @param EncryptorInterface $encryptor
      * @param Logger $logger
      * @param StoreManagerInterface $storeManager
      * @param FileSystem $fileSystem
@@ -77,14 +74,12 @@ class Data extends \Magento\Framework\App\Helper\AbstractHelper
      */
     public function __construct(
         Context $context,
-        EncryptorInterface $encryptor,
         Logger $logger,
         StoreManagerInterface $storeManager,
         Filesystem $fileSystem,
         Filesystem\Driver\File $file
     ) {
         parent::__construct($context);
-        $this->encryptor = $encryptor;
         $this->logger = $logger;
         $this->storeManager = $storeManager;
         $this->fileSystem = $fileSystem;

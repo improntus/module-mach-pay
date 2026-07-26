@@ -1,4 +1,8 @@
 <?php
+/**
+ * @author Improntus Dev Team
+ * @copyright Copyright (c) 2026 Improntus (https://www.improntus.com/)
+ */
 
 namespace Improntus\MachPay\Controller\Order;
 
@@ -73,40 +77,65 @@ class Response implements ActionInterface
         $resultRedirect = $this->redirectFactory->create();
         $path = 'checkout/onepage/failure';
         $result = $this->request->getParams();
+
+        // Informational redirects set by our own Create controller (no state change here).
         if (isset($result['error'])) {
             if ($result['error'] == 'true') {
-                $message = $this->session->getMachPayError();
-                $this->session->setErrorMessage($message);
+                $this->session->setErrorMessage($this->session->getMachPayError());
             } elseif ($result['error'] == 'noresponse') {
-                $message = (
+                $this->session->setErrorMessage(
                     __('There was a problem retrieving data from MachPay. Wait for status confirmation from MachPay.')
                 );
-                $this->session->setErrorMessage($message);
             }
-        } elseif (isset($result['status'])) {
-            $order = $this->session->getLastRealOrder();
-            if (!isset($result['token']) || $result['token'] !== $this->helper->getApiToken()) {
-                $message = (__('Invalid Token.'));
-                $this->machPay->cancel($order, $message, $result['token']);
-                $this->session->setErrorMessage($message);
-                $resultRedirect->setPath($path);
-                return $resultRedirect;
-            }
-            $this->machPay->persistTransaction($order, $result);
-            if ($result['status'] == 'PENDING') {
+            $resultRedirect->setPath($path);
+            return $resultRedirect;
+        }
+
+        /**
+         * SECURITY - The return URL and its query params (status/token) are attacker-visible and
+         * were previously authenticated by comparing the request token against the API bearer
+         * secret, which forced that secret into the URL (logs/history/Referer leak). Instead,
+         * bind to the checkout session's order and re-query MACH with the order's own transaction
+         * token, driving the outcome only from the authenticated response.
+         */
+        $order = $this->session->getLastRealOrder();
+        if (!$order || !$order->getId()) {
+            $this->session->setErrorMessage(__('Unable to determine the order for this payment.'));
+            $resultRedirect->setPath($path);
+            return $resultRedirect;
+        }
+
+        $token = $this->machPay->getMachPayToken($order->getId());
+        if (!$token) {
+            $this->session->setErrorMessage(__('Invalid Token.'));
+            $resultRedirect->setPath($path);
+            return $resultRedirect;
+        }
+
+        $machResult = $this->machPay->getMachPayOrder($token);
+        $status = is_array($machResult) ? strtoupper((string)($machResult['status'] ?? '')) : '';
+
+        switch ($status) {
+            case MachPay::COMPLETED:
+            case MachPay::CONFIRMED:
+                $path = 'checkout/onepage/success';
+                break;
+            case MachPay::PENDING:
+                // Payment accepted, awaiting asynchronous confirmation from MACH.
                 $this->machPay->addSuccessToStatusHistory($order);
                 $path = 'checkout/onepage/success';
-            } else {
-                $message = (__('Unexpected response from MachPay'));
-                if ($result['status'] == 'canceled') {
-                    $message = (__('The payment was cancelled by MachPay.'));
-                } elseif ($result['status'] == 'expired') {
-                    $message = (__('The payment date has expired.'));
-                }
-                $this->session->setErrorMessage($message);
-                $this->machPay->cancel($order, $message, null);
-            }
+                break;
+            case MachPay::CANCELED:
+                $this->session->setErrorMessage(__('The payment was cancelled by MachPay.'));
+                break;
+            case MachPay::EXPIRED:
+                $this->session->setErrorMessage(__('The payment date has expired.'));
+                break;
+            default:
+                // FAILED/REVERSED/unknown - getMachPayOrder already cancelled where applicable.
+                $this->session->setErrorMessage(__('The payment could not be completed.'));
         }
+
         $resultRedirect->setPath($path);
         return $resultRedirect;
     }

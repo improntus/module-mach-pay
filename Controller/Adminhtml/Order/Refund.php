@@ -1,4 +1,8 @@
 <?php
+/**
+ * @author Improntus Dev Team
+ * @copyright Copyright (c) 2026 Improntus (https://www.improntus.com/)
+ */
 
 namespace Improntus\MachPay\Controller\Adminhtml\Order;
 
@@ -6,7 +10,7 @@ use Improntus\MachPay\Model\Config\Data;
 use Improntus\MachPay\Model\MachPay;
 use Magento\Backend\App\Action;
 use Magento\Backend\App\Action\Context;
-use Magento\Framework\App\Action\HttpGetActionInterface;
+use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\App\ResponseInterface;
 use Magento\Framework\Controller\ResultInterface;
 use Magento\Framework\Exception\NotFoundException;
@@ -17,12 +21,17 @@ use Magento\Sales\Model\Order;
  * @author Improntus <http://www.improntus.com> - Adobe Gold Partner - Elevating digital experience
  * @copyright Copyright (c) 2025 Improntus
  */
-class Refund extends Action implements HttpGetActionInterface
+class Refund extends Action implements HttpPostActionInterface
 {
     /**
-     * Authorization level of a basic admin session
+     * ACL resource that guards the MachPay refund action.
+     *
+     * Refunds move money, so this action is gated by a dedicated credit-memo/refund
+     * resource instead of the read-only Magento_Sales::actions_view. Admin POST
+     * requests are also automatically validated against the session form key by
+     * Magento\Backend\App\AbstractAction, which protects this action against CSRF.
      */
-    public const ADMIN_RESOURCE = 'Magento_Sales::actions_view';
+    public const ADMIN_RESOURCE = 'Improntus_MachPay::refund';
 
     /**
      * @var Data

@@ -86,6 +86,11 @@
             <argument name="session" xsi:type="object">Magento\Checkout\Model\Session\Proxy</argument>
         </arguments>
     </type>
+    <type name="Improntus\MachPay\Controller\Order\Validation">
+        <arguments>
+            <argument name="session" xsi:type="object">Magento\Checkout\Model\Session\Proxy</argument>
+        </arguments>
+    </type>
     <type name="Magento\Sales\Block\Adminhtml\Order\View">
         <plugin name="button_refund_machpay" type="Improntus\MachPay\Plugin\Sales\Block\Adminhtml\Order\View"/>
     </type>
