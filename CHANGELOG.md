@@ -2,6 +2,12 @@
 
 Initial release
 
+### 1.0.7 (2026-08-24)
+* Compatibility with Adobe Commerce and Magento Open Source 2.4.9.
+* Fixed `Cron/CleanQr.php`: the constructor created `$directory` and `$filesystem` as dynamic properties, deprecated since PHP 8.2 and an `Error` in PHP 9. `$directory` is now declared as `WriteInterface` and the already declared `$fileSystem` property is assigned instead of the misspelled `$filesystem`.
+* Fixed `view/frontend/layout/machpay_order_pay.xml`: `referenceContainer` / `referenceBlock` were direct children of `<page>`, which does not validate against `page_configuration.xsd`. They are now wrapped in `<body>` (merged layout output is unchanged).
+* Fixed `view/frontend/templates/pay.phtml`: the "Reject payment and return" `<button>` was never closed.
+
 ### 1.0.6 (2025-07-16)
 * Compatibility with Adobe Commerce and Magento Open Source 2.4.8-p1
 

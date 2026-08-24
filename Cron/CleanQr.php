@@ -6,6 +6,7 @@ use Improntus\MachPay\Model\Config\Data;
 use Magento\Framework\Exception\FileSystemException;
 use Magento\Framework\Filesystem;
 use Magento\Framework\App\Filesystem\DirectoryList;
+use Magento\Framework\Filesystem\Directory\WriteInterface;
 use Magento\Framework\Filesystem\Driver\File;
 use Psr\Log\LoggerInterface;
 
@@ -31,6 +32,11 @@ class CleanQr
     protected Filesystem\Driver\File $file;
 
     /**
+     * @var WriteInterface
+     */
+    protected WriteInterface $directory;
+
+    /**
      * @param LoggerInterface $logger
      * @param Filesystem $fileSystem
      * @param File $file
@@ -43,8 +49,8 @@ class CleanQr
     ) {
         $this->logger       = $logger;
         $this->directory    = $fileSystem->getDirectoryWrite(DirectoryList::MEDIA);
-        $this->filesystem   = $fileSystem;
-        $this->file = $file;
+        $this->fileSystem   = $fileSystem;
+        $this->file         = $file;
     }
 
     /**
